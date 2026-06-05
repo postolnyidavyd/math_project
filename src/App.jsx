@@ -1,8 +1,9 @@
 import styles from "./App.module.css";
 import { useMemo, useState } from "react";
 import {
-  computeAllForNumbers,
-  computeAllForWords,
+    computeAllForLetters,
+    computeAllForNumbers,
+    computeAllForWords,
 } from "./utils/calculation.js";
 import {
   CartesianGrid,
@@ -14,8 +15,6 @@ import {
 } from "recharts";
 import DataInput from "./DataInput.jsx";
 
-const vowelCount = (word) => (word.match(/[аеєиіїоуюяaeiou]/gi) ?? []).length;
-
 const MOMENT_ORDERS = [1, 2, 3, 4];
 
 function App() {
@@ -23,11 +22,17 @@ function App() {
   const [isNumbers, setIsNumbers] = useState(true);
   const [isRelativePoligon, setIsRelativePoligon] = useState(false);
   const [characteristicFn, setCharacteristicFn] = useState(null);
-
-  const handleCompute = ({ values, isNumbers, characteristicFn }) => {
+  const [letterType, setLetterType] = useState(null);
+  const handleCompute = ({
+    values,
+    isNumbers,
+    characteristicFn,
+    letterType,
+  }) => {
     setValues(values);
     setIsNumbers(isNumbers);
     setCharacteristicFn(() => characteristicFn);
+    setLetterType(letterType);
   };
 
   const {
@@ -38,13 +43,13 @@ function App() {
     relativeCumulativeFrequencyDistribution,
     empirical,
     characteristics,
-  } = useMemo(
-    () =>
-      isNumbers
-        ? computeAllForNumbers(values)
-        : computeAllForWords(values, characteristicFn),
-    [values, isNumbers, characteristicFn],
-  );
+    keyLabel, // ← нове
+  } = useMemo(() => {
+    if (isNumbers) return computeAllForNumbers(values);
+    if (letterType) return computeAllForLetters(values, letterType);
+    return computeAllForWords(values, characteristicFn);
+  }, [values, isNumbers, characteristicFn, letterType]);
+
   const empiricalChartData = useMemo(() => {
     const result = [];
     const first = relativeCumulativeFrequencyDistribution[0];
@@ -115,17 +120,20 @@ function App() {
             <tbody>
               {frequencyDistribution.map(({ key, frequency }, i) => (
                 <tr key={key}>
-                  <td>{String(key)}</td>
+                  <td>{keyLabel ? keyLabel(key) : String(key)}</td>
                   <td>{frequency}</td>
-                  <td>{relativeFrequencyDistribution[i].relativeFrequency.toFixed(4)}</td>
+                  <td>
+                    {relativeFrequencyDistribution[i].relativeFrequency.toFixed(
+                      4,
+                    )}
+                  </td>
                   <td>
                     {cumulativeFrequencyDistribution[i].cumulativeFrequency}
                   </td>
                   <td>
-                    {
-                      relativeCumulativeFrequencyDistribution[i]
-                        .relativeCumulativeFrequency.toFixed(4)
-                    }
+                    {relativeCumulativeFrequencyDistribution[
+                      i
+                    ].relativeCumulativeFrequency.toFixed(4)}
                   </td>
                 </tr>
               ))}
@@ -245,6 +253,7 @@ function App() {
                 ticks={relativeCumulativeFrequencyDistribution.map(
                   (d) => d.key,
                 )}
+                tickFormatter={keyLabel ?? undefined}
                 tick={{ fill: "#6b7280" }}
                 tickLine={false}
               />

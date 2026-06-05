@@ -164,3 +164,52 @@ export const computeAllForWords = (words, characteristicFn) => {
     characteristics,
   };
 };
+
+const UKRAINIAN_ALPHABET = [
+    'а', 'б', 'в', 'г', 'ґ', 'д', 'е', 'є',
+    'ж', 'з', 'и', 'і', 'ї', 'й', 'к', 'л',
+    'м', 'н', 'о', 'п', 'р', 'с', 'т', 'у',
+    'ф', 'х', 'ц', 'ч', 'ш', 'щ', 'ь', 'ю',
+    'я'
+];
+const UKRAINIAN_VOWELS    = ['а','е','є','и','і','ї','о','у','ю','я'];
+const UKRAINIAN_CONSONANTS = [
+    'б','в','г','ґ','д','ж','з','й',
+    'к','л','м','н','п','р','с','т',
+    'ф','х','ц','ч','ш','щ',
+];
+
+export const computeAllForLetters = (words, letterType) => {
+    const alphabet = letterType === 'letters' ? UKRAINIAN_ALPHABET : letterType === "vowels" ? UKRAINIAN_VOWELS : UKRAINIAN_CONSONANTS;
+    const text = words.join('').toLowerCase();
+    const letters = [...text].filter(c => alphabet.includes(c));
+
+    // Варіаційний ряд
+    const variationSeries = [...letters].sort(
+        (a, b) => alphabet.indexOf(a) - alphabet.indexOf(b),
+    );
+
+    // Вся математика по індексах
+    const indices = letters.map(l => alphabet.indexOf(l));
+    const stat = buildStatisticCharacteristic(indices);
+    const empirical = buildEmpiricalDistribution(stat.relativeFrequencyDistribution);
+    const characteristics = buildNumericalCharacteristics(
+        stat.frequencyDistribution,
+        indices.length,
+    );
+
+    // перетворення ключів назад в цифри
+    const keyLabel = (i) => alphabet[i] ?? String(i);
+
+    return {
+        ...stat,
+        variationSeries,
+        empirical,
+        characteristics: {
+            ...characteristics,
+            mode:   keyLabel(characteristics.mode),
+            median: keyLabel(characteristics.median),
+        },
+        keyLabel,
+    };
+};
